@@ -9,6 +9,8 @@ dependencies = [
     "xarray",
     "matplotlib",
     "jupyterlab",
+    "pyarrow>=26.0.1",
+    "openpyxl>=3.1.5",
 ]
 
 [build-system]
