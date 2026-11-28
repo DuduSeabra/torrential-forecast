@@ -116,10 +116,26 @@ def converter_inea(pasta_xlsx, saida_parquet):
     return d
 
 
+INEA_FIM_HORA_LOCAL = pd.Timestamp("2015-01-01")  # guia do INEA: horário local até 2014, UTC a partir de 2015
+
+
+def inea_para_utc(t):
+    """Converte para UTC os horários do INEA anteriores a 2015, que estão em horário local
+    (America/Sao_Paulo, com horário de verão). Confirmado no notebook 02, seção 4 (defasagem de
+    +2 h em 2014). Na volta do horário de verão a hora 23h se repete; esses instantes ambíguos
+    viram NaT e são descartados."""
+    t = t.copy()
+    antigos = t < INEA_FIM_HORA_LOCAL
+    t[antigos] = (t[antigos].dt.tz_localize("America/Sao_Paulo", ambiguous="NaT", nonexistent="NaT")
+                  .dt.tz_convert("UTC").dt.tz_localize(None))
+    return t
+
+
 def carregar_inea(parquet):
-    """Lê o parquet gerado por converter_inea e devolve (registros, estações)."""
+    """Lê o parquet gerado por converter_inea e devolve (registros, estações), com tempo em UTC."""
     d = pd.read_parquet(parquet, columns=["station", "time", "rain_mm"])
-    d = d.drop_duplicates(["station", "time"]).sort_values(["station", "time"])
+    d["time"] = inea_para_utc(d["time"])
+    d = d.dropna(subset=["time"]).drop_duplicates(["station", "time"]).sort_values(["station", "time"])
     estacoes = pd.DataFrame(
         [(k, k, dms_para_graus(la), dms_para_graus(lo)) for k, (la, lo) in INEA_DMS.items()],
         columns=["station", "nome", "lat", "lon"]).set_index("station").assign(rede="inea")

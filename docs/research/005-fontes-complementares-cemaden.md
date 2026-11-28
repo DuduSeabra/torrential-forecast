@@ -90,6 +90,13 @@ de "pico real" — e estende o histórico até 2008, incluindo 2011. Ordem suger
 3. O INEA tem uma estação "Alto da Serra" (o relatório cita; o Embrapa cita o código 2243315) — confirmar no inventário.
 4. CEMADEN RJ (estadual) disponibiliza séries históricas? Por qual canal?
 5. A pasta "Descargas Atmosféricas" do INEA tem dados de raios úteis como feature (alternativa/complemento ao GLM)?
+6. **Radar banda X do Morin** (atualização 2026-11-28): comprado pelo Bradesco (~R$ 7,56 mi) por um
+   acordo de não persecução cível com o MPRJ (jun/2024), chegou em 24/09/2025, opera de forma contínua
+   na Defesa Civil municipal; em set/2026 a prefeitura assinou cooperação para compartilhar os dados com
+   o Estado (Defesa Civil/CEMADEN-RJ). **Não há acesso público conhecido** aos dados; histórico ≈ 1 estação
+   chuvosa. Pedir via Opção C (Defesa Civil/LAI). Fontes: [MPRJ](https://www.mprj.mp.br/web/guest/visualizar?noticiaId=200402),
+   [Tribuna de Petrópolis](https://tribunadepetropolis.com.br/noticias/radar-meteorologico-ja-esta-em-funcionamento-e-subsidia-alertas-da-defesa-civil-em-petropolis/),
+   [Acontece em Petrópolis](https://aconteceempetropolis.com.br/2026/09/10/petropolis-firma-parceria-com-o-estado-para-compartilhamento-de-dados-do-radar-meteorologico/).
 
 ## Referências (links)
 Ver tabela acima e [referencias.bib](referencias.bib).
