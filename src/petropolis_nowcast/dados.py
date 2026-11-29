@@ -43,7 +43,7 @@ def carregar_cemaden(pasta, rede="cemaden"):
 
 # ---------------------------------------------------------------- INEA
 # Coordenadas das fichas descritivas do INEA (pasta "Informações Estações").
-# Raiz da Serra fica de fora: a ficha traz longitude 42°04' (provável erro de digitação).
+# Raiz da Serra: a ficha traz longitude 42°04' (erro) — coordenada corrigida em INEA_COORD_ANA.
 # "Cel Veiga.xlsx" é cópia de "Coronel Veiga.xlsx"; "Cidade Nova" só tem 6 meses de 2014.
 INEA_DMS = {
     "Alto da serra":       ("22°30'49.7\"", "43°10'30.0\""),
@@ -62,6 +62,13 @@ INEA_DMS = {
     "Posse":               ("22°15'29.2\"", "43°04'34.9\""),
     "Quitandinha":         ("22°31'45.6\"", "43°13'25.0\""),
     "Samambaia":           ("22°27'36.4\"", "43°08'27.7\""),
+}
+
+
+# Estações com coordenada errada na ficha do INEA: usa o inventário oficial da ANA (HidroInventario),
+# conferido contra a ficha do Alto da Serra (diferença ~200 m). Graus decimais.
+INEA_COORD_ANA = {
+    "Raiz da Serra": (-22.5767, -43.1869),   # código ANA 2243295, Magé, pé da serra (ficha dizia 42°04'W)
 }
 
 
@@ -85,7 +92,7 @@ def converter_inea(pasta_xlsx, saida_parquet):
     partes = []
     for path in sorted(Path(pasta_xlsx).glob("*.xlsx")):
         est = path.stem
-        if est not in INEA_DMS:
+        if est not in INEA_DMS and est not in INEA_COORD_ANA:
             continue
         for aba, raw in pd.read_excel(path, sheet_name=None, header=None).items():
             hdr = next((i for i in range(min(5, len(raw)))
@@ -136,9 +143,11 @@ def carregar_inea(parquet):
     d = pd.read_parquet(parquet, columns=["station", "time", "rain_mm"])
     d["time"] = inea_para_utc(d["time"])
     d = d.dropna(subset=["time"]).drop_duplicates(["station", "time"]).sort_values(["station", "time"])
-    estacoes = pd.DataFrame(
-        [(k, k, dms_para_graus(la), dms_para_graus(lo)) for k, (la, lo) in INEA_DMS.items()],
-        columns=["station", "nome", "lat", "lon"]).set_index("station").assign(rede="inea")
+    coords = {k: (dms_para_graus(la), dms_para_graus(lo)) for k, (la, lo) in INEA_DMS.items()}
+    coords.update(INEA_COORD_ANA)
+    estacoes = pd.DataFrame([(k, k, la, lo) for k, (la, lo) in coords.items()],
+                            columns=["station", "nome", "lat", "lon"]).set_index("station").assign(rede="inea")
+    estacoes = estacoes[estacoes.index.isin(d["station"].unique())]
     return d.assign(rede="inea").reset_index(drop=True), estacoes
 
 
