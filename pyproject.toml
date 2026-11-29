@@ -11,6 +11,9 @@ dependencies = [
     "jupyterlab",
     "pyarrow>=26.0.1",
     "openpyxl>=3.1.5",
+    "s3fs>=2026.9.0",
+    "h5netcdf>=1.8.3",
+    "h5py>=3.16.0",
 ]
 
 [build-system]
