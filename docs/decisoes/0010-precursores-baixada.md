@@ -17,3 +17,20 @@ raramente nos controles, com antecedência útil (20–30 min ou mais — ADR 00
 
 ## Não escolhido por ora
 Alerta Rio (15 min) e ERA5 — retomar se o teste mostrar relação e faltar resolução.
+
+## Resultado (2026-11-29) — [notebook 04](../../notebooks/04_precursores_baixada.ipynb), 95 episódios × 466 controles
+| Sinal | Antecedência | Efeito | AUC | Situação |
+|---|---|---|---|---|
+| Índice K (sondagem Galeão) | 6–12 h (sondagem anterior) | 34,6 vs 27,7 | 0,81 | **candidato** |
+| Água precipitável (sondagem) | 6–12 h | 51 vs 39 mm | 0,80 | **candidato** |
+| Índice TT (sondagem) | 6–12 h | 45,5 vs 42,8 | 0,73 | **candidato** |
+| Pressão A652 Copacabana | o dia todo | ~2 hPa mais baixa | ~0,69 (inverso) | **candidato** — remover efeito sazonal antes |
+| Umidade A603 Xerém / A621 Vila Militar | ~5–6 h | ar não seca à tarde (~70 vs ~63%) | 0,61–0,70 perto do início | **candidato** |
+| Vento de sul A652 Copacabana | ~2–3 h | ~1,3 vs 0,7 m/s | 0,57–0,64 | **candidato** |
+| Chuva INEA Raiz da Serra | mediana ~1h45 (quartis 1h–2h40) | em 26% dos episódios | — | **candidato** (controles sem chuva no sul → 0% artificial) |
+| Vento A603 Xerém, A610 Pico do Couto; vento 925/850 hPa da sondagem | — | sem diferença | ~0,5 | **fora** |
+
+Leitura: "efeito dominó" em escalas — dia úmido/instável/pressão baixa (horas antes) → Baixada não seca à
+tarde → vento do mar se intensifica no litoral → às vezes chuva no pé da serra → nuvem cresce e raios
+(notebook 03) → chuva torrencial. Os sinais de grande escala indicam **o dia** perigoso, não a hora.
+Ressalvas: pressão pode ter componente sazonal; 19 episódios noturnos (amostra pequena).
