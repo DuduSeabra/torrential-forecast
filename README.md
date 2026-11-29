@@ -6,7 +6,9 @@ construída passo a passo e fundamentada em literatura científica recente.
 ## Roteiro
 - [x] **Fase 0 — Fundação:** estrutura, skill de pesquisa, ambiente.
 - [x] **Fase 1 — Estado da arte:** `docs/research/001-estado-da-arte-nowcasting.md` → ADR 0003 (previsão probabilística nos pluviômetros + satélite).
-- [ ] **Fase 2 — Entender o problema:** definição de "chuva destrutiva", inventário de dados, EDA e catálogo de eventos.
+- [x] **Fase 2 — Entender o problema:** limiares (ADR 0004), três redes de pluviômetros (CEMADEN, CEMADEN-GEO, INEA — ADR 0005/0007),
+  recorte no sul/1º distrito (ADR 0008), satélite GOES/GLM nos eventos de 2022 (ADR 0009), precursores na Baixada/Rio
+  (ADR 0010), controle de qualidade e catálogo de episódios (ADR 0006, notebook 05). Pendente: auditoria com RainfallQC.
 - [ ] **Fase 3 — Baselines e avaliação:** split temporal, persistência/climatologia/extrapolação, métricas para extremos.
 - [ ] **Fase 4 — Modelo de deep learning:** escolhido com base nas fases anteriores.
 
