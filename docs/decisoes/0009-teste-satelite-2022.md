@@ -25,3 +25,21 @@ modelo. Se for bem menor, o satélite pouco acrescenta ao aviso (os pluviômetro
   mostrar antecedência perto do limite (ex.: 15–25 min) — o visível pode ganhar esses minutos.
 - **B (bandas 8–14):** retomar ao montar as entradas do modelo.
 - **C (só produtos prontos):** perde o diagnóstico.
+
+## Resultado e decisões seguintes (2026-11-29) — ver notebook 03
+- **15/02/2022:** a célula nasceu ~3 km ao sul do Alto da Serra. Antecedência sobre o início da chuva:
+  início do crescimento rápido do topo ~30 min (São Sebastião) / ~45 min (Alto da Serra); primeiro raio e
+  topo −20 °C ~7–25 min; topo −38 °C junto ou depois da chuva (indício de chuva "quente"/orográfica).
+- **20/03/2022:** céu já coberto de nuvens altas; primeiro raio 20–50 min antes (mediana 30).
+- **Zeros do CEM Morin e CEM Mosela confirmados como falsos** (topo −66 °C e >1.100 raios em 20 km).
+- **RRQPE** subestima ~90% (máx. 6,5–19 mm/h onde os pluviômetros mediram 80–108 mm/h) e atrasa ~30 min.
+
+**Decisões do usuário:**
+1. **Critério de antecedência:** **30 min = ideal; 20 min = mínimo aceitável.**
+2. **A hora do dia NÃO entra como variável do modelo** — ele precisa generalizar (≈1 em 5 episódios
+   torrenciais do sul começa à noite/manhã). A propensão de cada período deve vir de variáveis físicas
+   (aquecimento, umidade, instabilidade). Na **avaliação e no monitoramento**, dar ênfase aos períodos mais
+   propensos (12h–21h local, nov–mar) — métricas separadas por período, sem descuidar dos noturnos.
+3. **Próximos passos aprovados:** (a) pesquisa 007 — influência da Baixada/Raiz da Serra/Rio (vento sul,
+   brisa, tempestades que sobem a escarpa) e dados disponíveis; (b) teste de precursores nos 95 episódios;
+   (c) banda visível em 15/02 e teste de especificidade com episódios de todos os horários.
