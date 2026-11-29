@@ -94,7 +94,10 @@ de "pico real" — e estende o histórico até 2008, incluindo 2011. Ordem suger
    acordo de não persecução cível com o MPRJ (jun/2024), chegou em 24/09/2025, opera de forma contínua
    na Defesa Civil municipal; em set/2026 a prefeitura assinou cooperação para compartilhar os dados com
    o Estado (Defesa Civil/CEMADEN-RJ). **Não há acesso público conhecido** aos dados; histórico ≈ 1 estação
-   chuvosa. Pedir via Opção C (Defesa Civil/LAI). Fontes: [MPRJ](https://www.mprj.mp.br/web/guest/visualizar?noticiaId=200402),
+   chuvosa. O acordo de set/2026 é com a **Secretaria de Estado de Defesa Civil (Sedec-RJ)** e envia os
+   dados a uma "base de dados estadual" (não nomeada); nenhuma das notícias cita site, formato,
+   arquivamento ou acesso para pesquisa ([Prefeitura, 10/09/2026](https://www.petropolis.rj.gov.br/index.php/noticias-mobile/23589-petropolis-firma-parceria-com-o-estado-para-compartilhamento-de-dados-do-radar-meteorologico-e-fortalecimento-da-prevencao-na-regiao-serrana)).
+   Pedir via Opção C (Defesa Civil municipal e Sedec-RJ/LAI). Fontes: [MPRJ](https://www.mprj.mp.br/web/guest/visualizar?noticiaId=200402),
    [Tribuna de Petrópolis](https://tribunadepetropolis.com.br/noticias/radar-meteorologico-ja-esta-em-funcionamento-e-subsidia-alertas-da-defesa-civil-em-petropolis/),
    [Acontece em Petrópolis](https://aconteceempetropolis.com.br/2026/09/10/petropolis-firma-parceria-com-o-estado-para-compartilhamento-de-dados-do-radar-meteorologico/).
 

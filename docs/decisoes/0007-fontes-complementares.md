@@ -25,6 +25,10 @@ estações que não temos (São Sebastião GEO, Alto da Serra do INEA).
   15/02 e 20/03/2022, para ver o que o satélite mostra sobre Morin e Alto da Serra.
   Precede uma pesquisa curta (canais, recorte, download).
 - **C (CEMADEN RJ, COPPE/UFRJ, Defesa Civil):** pedido em paralelo, sem bloquear o projeto.
+  *Atualização (2026-11-28):* **adiado.** O radar banda X do Morin tem histórico de ~1 estação chuvosa
+  (pouco para treino) e o acesso é incerto e lento. Seu valor real é **em tempo real, na fase de operação**
+  (modelo rodando e emitindo alertas) — retomar o pedido (Defesa Civil de Petrópolis + Sedec-RJ) quando o
+  projeto chegar lá.
 - **D (satélite como substituto do pluviômetro/alvo):** rejeitada — subestima extremos (~90% em 2022).
 
 ## Consequências
