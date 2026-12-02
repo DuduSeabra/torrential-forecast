@@ -41,3 +41,16 @@ def chave_persistencia(regional):
 def chave_persistencia_raiz(regional, raiz):
     """Código faixa_sul*10 + (faixa_raiz + 1)."""
     return faixa(regional) * 10 + faixa(raiz) + 1
+
+
+def logistica(C=1.0):
+    """Degrau 4 — regressão logística: P = sigmoide(b + Σ wᵢ·xᵢ).
+    Faltantes → mediana do TREINO + coluna indicadora "estava faltando"; variáveis padronizadas
+    (média 0, desvio 1) para que os pesos sejam comparáveis entre si. C = inverso da regularização L2.
+    Sem rebalancear classes: queremos probabilidades calibradas, não só ordenação."""
+    from sklearn.impute import SimpleImputer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import make_pipeline
+    from sklearn.preprocessing import StandardScaler
+    return make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler(),
+                         LogisticRegression(C=C, max_iter=2000))

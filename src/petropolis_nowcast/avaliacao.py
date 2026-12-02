@@ -4,13 +4,17 @@ Convenções:
 - Tabela horária H: rótulo = FIM da hora, em UTC (a hora rotulada 15:00 cobre 14:00–15:00).
 - "Emissão" em t = fim da hora t: o modelo só pode usar dados com rótulo <= t.
 - Alvo regional, antecedência h: alguma estação do sul terá chuva >= L na hora rotulada t+h.
-- Temporada chuvosa = jul–jun, identificada pelo ano em que começa (2021 = jul/2021–jun/2022).
+- Ano hidrológico = jul–jun, identificado pelo ano em que começa (2021 = jul/2021–jun/2022). O corte em julho
+  (meio da estação seca) deixa cada estação chuvosa (nov–mar) inteira num único bloco — nenhum verão é partido
+  entre treino e validação.
 """
 import numpy as np
 import pandas as pd
 
 LAT_SUL = -22.47                          # ADR 0008 (aproximação do 1º distrito)
-INICIO_TESTE = pd.Timestamp("2021-07-01")  # teste = temporadas 2021/22 em diante (inclui 15/02 e 20/03/2022)
+INICIO_TESTE = pd.Timestamp("2021-07-01")  # teste = anos hidrológicos 2021/22 em diante (inclui 15/02 e 20/03/2022)
+VERAO = (11, 12, 1, 2, 3)                 # estação chuvosa
+SEMANAS_VERAO = 151 / 7                   # nov–mar ≈ 21,6 semanas
 MIN_ESTACOES = 5                          # alvo só vale se >= 5 estações do sul têm dado na hora
 
 
@@ -21,17 +25,17 @@ def estacoes_sul(est, colunas):
     return [c for c in colunas if c in sul]
 
 
-def temporada(idx):
-    """Ano de início da temporada jul–jun de cada instante."""
+def ano_hidrologico(idx):
+    """Ano de início do ano hidrológico (jul–jun) de cada instante."""
     idx = pd.DatetimeIndex(idx)
-    return pd.Index(idx.year - (idx.month < 7), name="temporada")
+    return pd.Index(idx.year - (idx.month < 7), name="ano_hidrologico")
 
 
-def folds_temporada(idx, inicio_teste=INICIO_TESTE):
-    """Validação "uma temporada por vez" só no desenvolvimento (antes de `inicio_teste`).
-    Gera (temporada, máscara_treino, máscara_validação). O período de teste nunca aparece aqui."""
+def folds_ano_hidrologico(idx, inicio_teste=INICIO_TESTE):
+    """Validação "um ano hidrológico por vez" só no desenvolvimento (antes de `inicio_teste`).
+    Gera (ano, máscara_treino, máscara_validação). O período de teste nunca aparece aqui."""
     idx = pd.DatetimeIndex(idx)
-    temp = np.asarray(temporada(idx))
+    temp = np.asarray(ano_hidrologico(idx))
     dev = np.asarray(idx < inicio_teste)
     for s in np.unique(temp[dev]):
         yield int(s), dev & (temp != s), dev & (temp == s)
@@ -140,11 +144,41 @@ def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h"):
         falso = [not np.any((av_max >= jan_ini) & (av_min <= jan_fim)) for av_min, av_max in
                  zip(av["min"].values, av["max"].values)]
         n_avisos, n_falsos = len(av), int(np.sum(falso))
+        n_verao = int(pd.DatetimeIndex(av["min"]).month.isin(VERAO).sum())
     else:
-        n_avisos = n_falsos = 0
+        n_avisos = n_falsos = n_verao = 0
     return ev, {"episodios": len(ev),
                 "avisados_antes_%": 100 * ev["avisado_antes"].mean() if len(ev) else np.nan,
                 "avisados_tarde_%": 100 * ev["avisado_tarde"].mean() if len(ev) else np.nan,
                 "antec_>=20min_%": 100 * (ev["antecedencia_min"] >= 20).mean() if len(ev) else np.nan,
                 "antec_>=30min_%": 100 * (ev["antecedencia_min"] >= 30).mean() if len(ev) else np.nan,
-                "avisos": n_avisos, "alarmes_falsos": n_falsos}
+                "avisos": n_avisos, "avisos_nov_mar": n_verao, "alarmes_falsos": n_falsos}
+
+
+# ---------- utilitários para comparar modelos ----------
+def validacao_cruzada(y, prever):
+    """Previsões fora da amostra (OOF) com "um ano hidrológico por vez".
+    `prever(m_treino, m_val)` recebe máscaras booleanas (já sem alvo faltante) e devolve as probabilidades
+    das linhas de validação."""
+    partes = []
+    for _, tr, va in folds_ano_hidrologico(y.index):
+        m, v = tr & y.notna().values, va & y.notna().values
+        if v.sum():
+            partes.append(pd.Series(prever(m, v), index=y.index[v]))
+    return pd.concat(partes)
+
+
+def curva_compromisso(probs, eps, grade, n_anos):
+    """Curva avisos × episódios avisados. `probs` = lista de Series OOF (uma por antecedência h);
+    o sistema emite alerta se ALGUMA antecedência passar do limiar."""
+    pts = []
+    for g in grade:
+        emis = pd.DatetimeIndex([])
+        for p in probs:
+            emis = emis.union(p.index[p >= g])
+        _, r = avaliar_eventos(emis, eps)
+        pts.append({"limiar": g, "avisados_antes_%": r["avisados_antes_%"], "antec_20min_%": r["antec_>=20min_%"],
+                    "avisos_ano": r["avisos"] / n_anos,
+                    "avisos_semana_verao": r["avisos_nov_mar"] / n_anos / SEMANAS_VERAO,
+                    "falsos_ano": r["alarmes_falsos"] / n_anos})
+    return pd.DataFrame(pts)
