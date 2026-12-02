@@ -9,7 +9,7 @@ construída passo a passo e fundamentada em literatura científica recente.
 - [x] **Fase 2 — Entender o problema:** limiares (ADR 0004), três redes de pluviômetros (CEMADEN, CEMADEN-GEO, INEA — ADR 0005/0007),
   recorte no sul/1º distrito (ADR 0008), satélite GOES/GLM nos eventos de 2022 (ADR 0009), precursores na Baixada/Rio
   (ADR 0010), controle de qualidade e catálogo de episódios (ADR 0006, notebook 05). Pendente: auditoria com RainfallQC.
-- [ ] **Fase 3 — Baselines e avaliação:** protocolo decidido (ADR 0011); falta implementar split, baselines e notebook de avaliação.
+- [ ] **Fase 3 — Baselines e avaliação:** protocolo (ADR 0011) e degraus 1–3 feitos (notebook 06); faltam logística com precursores e LightGBM.
 - [ ] **Fase 4 — Modelo de deep learning:** escolhido com base nas fases anteriores.
 
 ## Setup

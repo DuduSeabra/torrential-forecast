@@ -1,0 +1,150 @@
+"""Protocolo de avaliação da Fase 3 — ADR 0011 (pesquisa 008).
+
+Convenções:
+- Tabela horária H: rótulo = FIM da hora, em UTC (a hora rotulada 15:00 cobre 14:00–15:00).
+- "Emissão" em t = fim da hora t: o modelo só pode usar dados com rótulo <= t.
+- Alvo regional, antecedência h: alguma estação do sul terá chuva >= L na hora rotulada t+h.
+- Temporada chuvosa = jul–jun, identificada pelo ano em que começa (2021 = jul/2021–jun/2022).
+"""
+import numpy as np
+import pandas as pd
+
+LAT_SUL = -22.47                          # ADR 0008 (aproximação do 1º distrito)
+INICIO_TESTE = pd.Timestamp("2021-07-01")  # teste = temporadas 2021/22 em diante (inclui 15/02 e 20/03/2022)
+MIN_ESTACOES = 5                          # alvo só vale se >= 5 estações do sul têm dado na hora
+
+
+# ---------- divisão no tempo ----------
+def estacoes_sul(est, colunas):
+    """Estações-alvo do sul (Raiz da Serra fica de fora: é precursor, ADR 0010)."""
+    sul = est.index[(est["lat"] < LAT_SUL) & (est.index != "Raiz da Serra")]
+    return [c for c in colunas if c in sul]
+
+
+def temporada(idx):
+    """Ano de início da temporada jul–jun de cada instante."""
+    idx = pd.DatetimeIndex(idx)
+    return pd.Index(idx.year - (idx.month < 7), name="temporada")
+
+
+def folds_temporada(idx, inicio_teste=INICIO_TESTE):
+    """Validação "uma temporada por vez" só no desenvolvimento (antes de `inicio_teste`).
+    Gera (temporada, máscara_treino, máscara_validação). O período de teste nunca aparece aqui."""
+    idx = pd.DatetimeIndex(idx)
+    temp = np.asarray(temporada(idx))
+    dev = np.asarray(idx < inicio_teste)
+    for s in np.unique(temp[dev]):
+        yield int(s), dev & (temp != s), dev & (temp == s)
+
+
+# ---------- alvo ----------
+def chuva_regional(H_sul, min_estacoes=MIN_ESTACOES):
+    """Máximo horário entre as estações do sul (NaN se menos de `min_estacoes` com dado)."""
+    return H_sul.max(axis=1).where(H_sul.notna().sum(axis=1) >= min_estacoes)
+
+
+def alvo(regional, limiar, h):
+    """y(t) = 1 se a hora t+h tiver chuva regional >= limiar (índice = hora de emissão t)."""
+    obs = (regional >= limiar).astype(float).where(regional.notna())
+    return pd.Series(obs.reindex(obs.index + pd.Timedelta(hours=h)).values, index=obs.index)
+
+
+# ---------- métricas probabilísticas ----------
+def brier(p, y):
+    p, y = np.asarray(p, float), np.asarray(y, float)
+    return np.mean((p - y) ** 2)
+
+
+def bss(p, y, p_ref):
+    """Brier skill score: 0 = igual à referência (climatologia), 1 = perfeito, < 0 = pior."""
+    return 1 - brier(p, y) / brier(p_ref, y)
+
+
+def pr_auc(p, y):
+    """Área sob precisão × revocação (average precision). Referência sem habilidade = taxa de eventos."""
+    p, y = np.asarray(p, float), np.asarray(y, float)
+    ordem = np.argsort(-p, kind="mergesort")
+    y = y[ordem]
+    acertos = np.cumsum(y)
+    precisao = acertos / np.arange(1, len(y) + 1)
+    return precisao[y == 1].mean() if y.sum() else np.nan
+
+
+def confiabilidade(p, y, bordas=(0, .005, .01, .02, .05, .1, .2, .3, .5, 1)):
+    """Tabela do diagrama de confiabilidade: prob. média prevista × frequência observada por faixa."""
+    d = pd.DataFrame({"p": p, "y": y})
+    d["faixa"] = pd.cut(d["p"], bordas, include_lowest=True)
+    return d.groupby("faixa", observed=True).agg(p_media=("p", "mean"), freq_obs=("y", "mean"), n=("y", "size"))
+
+
+# ---------- métricas de alerta (limiar de probabilidade) ----------
+def scores_alerta(alerta, y):
+    """POD, FAR, CSI, viés de frequência e SEDI a partir de alertas binários."""
+    a_, y_ = np.asarray(alerta, bool), np.asarray(y, float) == 1
+    a = np.sum(a_ & y_); b = np.sum(a_ & ~y_); c = np.sum(~a_ & y_); d = np.sum(~a_ & ~y_)
+    H = a / (a + c) if a + c else np.nan
+    F = b / (b + d) if b + d else np.nan
+    with np.errstate(divide="ignore", invalid="ignore"):
+        sedi = ((np.log(F) - np.log(H) - np.log(1 - F) + np.log(1 - H)) /
+                (np.log(F) + np.log(H) + np.log(1 - F) + np.log(1 - H)))
+    return {"POD": H, "FAR": b / (a + b) if a + b else np.nan, "CSI": a / (a + b + c) if a + b + c else np.nan,
+            "vies": (a + b) / (a + c) if a + c else np.nan, "SEDI": sedi}
+
+
+def limiar_csi_max(p, y, grade=None):
+    """Limiar de probabilidade que maximiza o CSI (ponto provisório para comparar modelos — ADR 0011)."""
+    grade = np.unique(np.asarray(p)) if grade is None else grade
+    csi = [scores_alerta(np.asarray(p) >= g, y)["CSI"] for g in grade]
+    return float(grade[int(np.nanargmax(csi))])
+
+
+# ---------- avaliação por evento (estilo NWS) ----------
+def episodios(regional, limiar, separacao="6h"):
+    """Episódios observados: horas >= limiar a menos de `separacao` uma da outra = mesmo episódio."""
+    t = regional.index[regional >= limiar]
+    if len(t) == 0:
+        return pd.DataFrame(columns=["inicio", "fim"])
+    g = (t.to_series().diff() > pd.Timedelta(separacao)).cumsum().values
+    return pd.DataFrame({"inicio": t.to_series().groupby(g).min().values, "fim": t.to_series().groupby(g).max().values})
+
+
+def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h"):
+    """Avaliação por evento de uma série de alertas.
+
+    emissoes : DatetimeIndex com os instantes em que um alerta foi emitido (p >= limiar).
+    eps      : episódios observados (`episodios`), com rótulo de fim de hora.
+    Episódio AVISADO ANTES: houve alerta entre (início da chuva − `janela`) e o início da chuva.
+    Episódio AVISADO TARDE: o primeiro alerta só saiu com a chuva forte já em andamento (útil, mas sem antecedência).
+    A chuva forte começa entre `inicio − 1h` e `inicio`; com dado horário só conhecemos a antecedência
+    com resolução de 1 h, então reportamos a antecedência MÍNIMA GARANTIDA = (inicio − 1h) − 1º alerta.
+    Alertas seguidos (a menos de `separacao`) contam como UM aviso (≈ um SMS); aviso que não toca nenhuma
+    janela de episódio = alarme falso.
+    """
+    emissoes = pd.DatetimeIndex(emissoes).sort_values()
+    J = pd.Timedelta(janela)
+    linhas = []
+    for _, e in eps.iterrows():
+        comeco = e["inicio"] - pd.Timedelta("1h")
+        a = emissoes[(emissoes >= comeco - J) & (emissoes <= e["fim"])]
+        antes = a[a <= comeco]
+        linhas.append({"inicio": e["inicio"], "avisado_antes": len(antes) > 0,
+                       "avisado_tarde": len(a) > 0 and len(antes) == 0,
+                       "antecedencia_min": (comeco - antes[0]) / pd.Timedelta("1min") if len(antes) else 0.0})
+    ev = pd.DataFrame(linhas)
+    # avisos = grupos de alertas; falso se não cruza nenhuma janela de episódio
+    if len(emissoes):
+        g = (emissoes.to_series().diff() > pd.Timedelta(separacao)).cumsum().values
+        av = emissoes.to_series().groupby(g).agg(["min", "max"])
+        jan_ini = (eps["inicio"] - pd.Timedelta("1h") - J).values
+        jan_fim = eps["fim"].values
+        falso = [not np.any((av_max >= jan_ini) & (av_min <= jan_fim)) for av_min, av_max in
+                 zip(av["min"].values, av["max"].values)]
+        n_avisos, n_falsos = len(av), int(np.sum(falso))
+    else:
+        n_avisos = n_falsos = 0
+    return ev, {"episodios": len(ev),
+                "avisados_antes_%": 100 * ev["avisado_antes"].mean() if len(ev) else np.nan,
+                "avisados_tarde_%": 100 * ev["avisado_tarde"].mean() if len(ev) else np.nan,
+                "antec_>=20min_%": 100 * (ev["antecedencia_min"] >= 20).mean() if len(ev) else np.nan,
+                "antec_>=30min_%": 100 * (ev["antecedencia_min"] >= 30).mean() if len(ev) else np.nan,
+                "avisos": n_avisos, "alarmes_falsos": n_falsos}

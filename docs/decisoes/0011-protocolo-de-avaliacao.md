@@ -33,3 +33,20 @@ Data: 2026-12-01 · Status: aceita · Pesquisa: [008](../research/008-avaliacao-
 ## Consequências
 - O teste 2022–2026 só é usado uma vez por fase. Ajustes feitos depois de olhar o teste precisam ser registrados.
 - A Opção C (estações GEO como "estação nova") pode ser acrescentada depois sem mudar esta divisão.
+
+## Ajustes na implementação (2026-12-01)
+- **Fronteira do teste:** as temporadas vão de julho a junho. Por isso o teste começa em **2021-07-01** (temporada 2021/22, com 15/02 e 20/03/2022) e não em 01/01/2022. O desenvolvimento cobre as temporadas 2011/12 a 2020/21, com 10 folds.
+- **Alvo regional:** só vale nas horas com ≥ 5 estações do sul com dado. A rede cresce com o tempo (~9 estações em 2012, ~17 em 2022), e a taxa de eventos cresce com ela. É preciso levar isso em conta na calibração do teste.
+- **Referência operacional (relato do usuário):** em Petrópolis, a Defesa Civil manda ~4 SMS por semana no verão, ≈ 80 por temporada, e muita gente passa a ignorá-los. Um alerta útil precisa avisar a maior parte dos episódios com **bem menos** mensagens que isso (Roulston & Smith 2004).
+
+## Resultado dos degraus 1–3 — [notebook 06](../../notebooks/06_baselines_avaliacao.ipynb)
+Avaliação OOF, ≥ 40 mm, alerta regional, combinando h = 1–3 h:
+
+| Baseline | Avisos/temporada | Avisados antes | Com ≥ 20 min garantidos | Alarmes falsos/temporada |
+|---|---|---|---|---|
+| Climatologia | ~150 | 53% | 43% | ~147 |
+| Persistência | ~61 | 47% | 30% | ~53 |
+| Persistência + Raiz da Serra | ~60 | 48% | 39% | ~53 |
+
+- A persistência tem habilidade em h = 1 h (PR-AUC 0,05 contra taxa 0,0014; BSS > 0). No limiar de CSI máximo, porém, avisa quase só com a chuva já caindo.
+- **Régua para os degraus 4–5:** com ≤ 60 avisos por temporada, mais de 48% dos episódios avisados antes e mais de 39% com ≥ 20 min, com menos alarmes falsos.
