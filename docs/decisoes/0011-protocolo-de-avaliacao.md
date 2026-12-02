@@ -52,13 +52,21 @@ Avaliação OOF, ≥ 40 mm, alerta regional, combinando h = 1–3 h:
 - **Régua para os degraus 4–5:** com ~2 avisos por semana no verão (metade do ritmo atual de SMS), mais de 48% dos episódios avisados antes e mais de 39% com ≥ 20 min, com menos alarmes falsos.
 
 ## Resultado do degrau 4 (regressão logística) — [notebook 07](../../notebooks/07_logistica_precursores.ipynb)
-Mesmo orçamento, ~2 avisos por semana no verão, ≥ 40 mm:
+**Correções antes do resultado final.** A 1ª versão tinha dois atalhos:
+1. **Relógio disfarçado.** Umidade, pressão e vento crus carregam o ciclo diário: com eles, uma logística adivinhava "é tarde?" com AUC 0,84.
+   - Agora entram como **anomalia em relação à mesma hora do dia nos 30 dias anteriores**. A hora só serve para calcular a média de referência e nunca entra no modelo (ADR 0009).
+   - Depois disso a AUC cai para 0,61. O resíduo vem da troca 00/12 UTC da sondagem e fica documentado.
+2. **Indicadores de "sem dado"** aprendiam artefatos do registro, como os buracos da Raiz da Serra coincidindo com anos de muitos episódios. Foram removidos; faltantes = mediana do treino.
 
-| Modelo | Avisados antes | Com ≥ 20 min | Alarmes falsos/ano |
-|---|---|---|---|
-| Persistência + Raiz (degrau 3) | 49% | 40% | 56 |
-| Logística só com chuva | 58% | 43% | 56 |
-| **Logística chuva + ambiente** | **64%** | **53%** | **50** |
+Resultado final, ≥ 40 mm, mesmo orçamento de mensagens:
 
-- O ganho do ambiente aparece em h = 2–3 h e para ≥ 40 mm. Para ≥ 20 mm há empate.
-- **Pendente:** a umidade (e talvez a pressão) funciona como um "relógio disfarçado", porque o ciclo diário entra pela porta dos fundos. Além disso, o indicador "Raiz da Serra faltando" tem peso positivo, um artefato do registro.
+| Modelo | 2 avisos/semana no verão: antes / ≥ 20 min / falsos por ano | 4 avisos/semana: antes / ≥ 20 min |
+|---|---|---|
+| Persistência + Raiz (degrau 3) | 49% / 40% / 56 | 78% / 64% |
+| Logística só com chuva | 56% / 40% / 56 | 81% / 67% |
+| **Logística chuva + ambiente (degrau 4)** | **55% / 43% / 54** | **86% / 75%** |
+
+- O ganho do ambiente é **modesto e real**: PR-AUC em h = 2–3 h de 0,021–0,037 para 0,044–0,055.
+- O ganho se concentra nos **episódios noturnos e matinais**: avisados antes de 47% para 74%, com ≥ 20 min de 32% para 58% (19 episódios).
+- Para ≥ 20 mm, o ambiente não acrescenta.
+- **Régua para o degrau 5:** com 2 avisos por semana, mais de 55% antes e mais de 43% com ≥ 20 min; com 4 por semana, mais de 86% e mais de 75%.

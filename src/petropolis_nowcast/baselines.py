@@ -43,14 +43,20 @@ def chave_persistencia_raiz(regional, raiz):
     return faixa(regional) * 10 + faixa(raiz) + 1
 
 
-def logistica(C=1.0):
+def logistica(cols, C=1.0, indicadores=()):
     """Degrau 4 — regressão logística: P = sigmoide(b + Σ wᵢ·xᵢ).
-    Faltantes → mediana do TREINO + coluna indicadora "estava faltando"; variáveis padronizadas
-    (média 0, desvio 1) para que os pesos sejam comparáveis entre si. C = inverso da regularização L2.
-    Sem rebalancear classes: queremos probabilidades calibradas, não só ordenação."""
+    Faltantes → mediana do TREINO. Por padrão SEM coluna indicadora de "estava faltando": os buracos das
+    estações (INEA Raiz da Serra, INMET) coincidem com certos anos, e os indicadores aprendiam esse
+    artefato do registro em vez de física (notebook 07). `indicadores` = colunas que ganham indicador.
+    Variáveis padronizadas (média 0, desvio 1) para que os pesos sejam comparáveis.
+    C = inverso da regularização L2. Sem rebalancear classes: queremos probabilidades calibradas."""
+    from sklearn.compose import ColumnTransformer
     from sklearn.impute import SimpleImputer
     from sklearn.linear_model import LogisticRegression
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-    return make_pipeline(SimpleImputer(strategy="median", add_indicator=True), StandardScaler(),
-                         LogisticRegression(C=C, max_iter=2000))
+    com = [c for c in cols if c in indicadores]
+    sem = [c for c in cols if c not in indicadores]
+    prep = ColumnTransformer([("com_ind", SimpleImputer(strategy="median", add_indicator=True), com),
+                              ("sem_ind", SimpleImputer(strategy="median"), sem)], verbose_feature_names_out=False)
+    return make_pipeline(prep, StandardScaler(), LogisticRegression(C=C, max_iter=2000))
