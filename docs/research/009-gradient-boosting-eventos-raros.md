@@ -1,5 +1,5 @@
 # 009 — Gradient boosting (LightGBM) para eventos raros: rebalancear, calibrar, regularizar
-Data: 2026-12-03 · Status: aguardando decisão
+Data: 2026-12-03 · Status: decidido (ADR 0012)
 
 ## Pergunta
 Como treinar o degrau 5 da escada (ADR 0011), um LightGBM com as mesmas variáveis da logística (notebook 07), para prever P(chuva ≥ 40 mm/h no sul em 1–3 h)? Os pontos em aberto são três:
