@@ -1,5 +1,5 @@
 # 010 — Satélite GOES (ABI + GLM) como variáveis do modelo: o que extrair, como avaliar com histórico curto e como baixar
-Data: 2026-12-06 · Status: aguardando decisão
+Data: 2026-12-06 · Status: decidido (ADR 0013 — D1-A, D2-A, D3-A)
 
 ## Pergunta
 Como transformar as imagens do GOES-16/19 (topo das nuvens no ABI, raios no GLM) em variáveis para a logística de referência (ADR 0011/0012)? O alvo continua o mesmo: P(chuva ≥ 40 mm/h no sul em 1–3 h). O documento cobre quatro pontos:
@@ -170,7 +170,7 @@ São quatro decisões; para cada uma, uma recomendação.
   - É isso que precisamos medir.
 
 ## Perguntas em aberto
-1. **2019/20 sem nenhum episódio ≥ 40 mm:** é real ou falha de dados, como poucas estações com dado? Verificar antes de usar como fold.
+1. ~~2019/20 sem episódio ≥ 40 mm: real ou falha?~~ **Falha de dados** (mediana de 4 estações do sul; 40% das horas com alvo válido) — ADR 0013.
 2. **Paralaxe:** altura fixa de 9 km ou maior, já que topos de tempestade aqui chegam a 14–16 km? Testar 2–3 valores na escolha com ≥ 20 mm.
 3. **Raios de rede de solo:** a pasta "Descargas Atmosféricas" do INEA (pesquisa 005) pode cobrir os flashes pequenos que o GLM perde (Lang et al.).
 4. **Troca GOES-16 → GOES-19 (abr/2025):** checar se há salto nas estatísticas ao fim do teste.
