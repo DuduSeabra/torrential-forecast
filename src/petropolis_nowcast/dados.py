@@ -152,15 +152,34 @@ def carregar_inea(parquet):
 
 
 # ---------------------------------------------------------------- agregação para grade comum
+INTERVALO_CEMADEN = pd.Timedelta("10min")  # cada registro com chuva vale para os 10 min que terminam nele (notebook 11)
+
+
+def repartir_cemaden(s, freq):
+    """Distribui cada registro do CEMADEN (série indexada pelo horário) entre os blocos de `freq`
+    (rótulo = fim do bloco), em proporção ao tempo: o registro de :20 cobre :10–:20, então
+    metade vai para o bloco que termina em :15 e metade para o que termina em :30 (ADR 0014)."""
+    passo = pd.Timedelta(freq)
+    fim = s.index.ceil(freq)
+    dentro = np.minimum((s.index - (fim - passo)) / INTERVALO_CEMADEN, 1.0)
+    partes = pd.concat([pd.Series(s.values * dentro, index=fim),
+                        pd.Series(s.values * (1 - dentro), index=fim - passo)])
+    return partes.groupby(level=0).sum()
+
+
 def agregar(df, freq="1h"):
     """Soma a chuva em blocos regulares (rótulo = fim do bloco). Devolve uma tabela larga
     (linhas = tempo, colunas = estação). Bloco sem dado confiável = NaN:
     - CEMADEN: bloco que cai dentro de uma lacuna (> LIMITE_LACUNA sem registro);
     - INEA: bloco com algum valor de 15 min faltando.
+    Blocos menores que 1 h: os registros de 10 min do CEMADEN são repartidos (`repartir_cemaden`).
     """
+    sub_horario = pd.Timedelta(freq) < pd.Timedelta("1h")
     largas = {}
     for st, g in df.groupby("station"):
         s = g.set_index("time")["rain_mm"]
+        if sub_horario and g["rede"].iloc[0] != "inea":
+            s = repartir_cemaden(s, freq)
         soma = s.resample(freq, label="right", closed="right").sum(min_count=1)
         if g["rede"].iloc[0] == "inea":
             esperado = pd.Timedelta(freq) / pd.Timedelta("15min")

@@ -10,6 +10,8 @@ def catalogo_sul(H, limiar=40, confirma=20, separacao="6h", inicio_mm=10, janela
     (confirmação por vizinha — evita pico espúrio de um pluviômetro só). Horas a menos de `separacao`
     uma da outra = mesmo episódio. `inicio` = primeira hora com >= `inicio_mm` em alguma estação,
     até `janela_inicio` antes do pico (rótulo de fim da hora; a chuva forte começa 1 h antes do rótulo).
+    `primeiro` = primeiro instante torrencial do episódio. Com a tabela de janela móvel de 60 min em 15 min
+    (ADR 0014), é o início do evento para medir antecedência. Serve para qualquer frequência de H.
     """
     mx, n_conf = H.max(axis=1), (H >= confirma).sum(axis=1)
     tor = mx[(mx >= limiar) & (n_conf >= 2)]
@@ -18,7 +20,7 @@ def catalogo_sul(H, limiar=40, confirma=20, separacao="6h", inicio_mm=10, janela
     for _, g in tor.groupby(grupo.values):
         pico = g.idxmax()
         jan = mx[pico - pd.Timedelta(janela_inicio):pico]
-        linhas.append({"inicio": jan[jan >= inicio_mm].index.min(), "pico": pico,
+        linhas.append({"inicio": jan[jan >= inicio_mm].index.min(), "primeiro": g.index.min(), "pico": pico,
                        "max_mm_h": g.max(), "n_estacoes_20": int(n_conf[pico])})
     return pd.DataFrame(linhas)
 

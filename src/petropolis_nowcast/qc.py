@@ -97,3 +97,37 @@ def teste_eventos_conhecidos(flags, estacoes_boas, janelas=(("2022-02-15 19:00",
             ruins = sub[st][sub[st].str.contains("|".join(INVALIDAM), regex=True)]
             problemas += [(ini[:10], st, t, m) for t, m in ruins.items()]
     return pd.DataFrame(problemas, columns=["evento", "estacao", "hora", "flags"])
+
+
+# ---------------------------------------------------------------- QC de 15 min (ADR 0014, D3)
+LIMITE_15 = 60.0        # mm/15 min: acima disso é invalidado (maior valor confirmado em 2022: ~49 mm)
+PICO_15 = 15.0          # mm/15 min
+VIZ_SECA_60 = 2.0       # mm nas vizinhas na hora em torno do bloco
+HERDADA, LIMITE, PICO = 1, 2, 4   # bits da máscara de flags
+
+
+def qc_15min(Q, est, flags_horarios):
+    """Duas camadas (ADR 0014):
+    1. herdada — a hora (rótulo = fim) foi invalidada pelo QC horário → os 4 blocos dela também;
+    2. novas, para o que a tabela horária não vê (ex.: hora com bloco faltando fica NaN e escapa do QC horário):
+       - limite: bloco > LIMITE_15 mm;
+       - pico: bloco >= PICO_15 mm enquanto as vizinhas (>= 2 com dado) somam < VIZ_SECA_60 mm
+         na hora em torno dele (de t-30 a t+15 min) — a regra "pico isolado" do QC horário em 15 min.
+    Devolve (bits, valido): `bits` = int8 por célula (soma de HERDADA/LIMITE/PICO, 0 = ok);
+    `valido` = Q com NaN onde bits != 0."""
+    inv = flags_horarios.apply(lambda s: s.str.contains("|".join(INVALIDAM), regex=True))
+    herd = inv.reindex(Q.index.ceil("1h")).reindex(columns=Q.columns).fillna(False).astype(bool)
+    herd.index = Q.index
+    bits = herd.astype("int8") * HERDADA
+    bits += (Q > LIMITE_15).astype("int8") * LIMITE
+    # soma das vizinhas na hora em torno do bloco: janela de 4 blocos terminando em t+15 min
+    hora = Q.rolling(4, min_periods=1).sum().shift(-1)
+    viz = vizinhas(est.loc[est.index.intersection(Q.columns)])
+    for st in Q.columns:
+        nb = [v for v in viz.get(st, []) if v in Q.columns]
+        if len(nb) < 2:
+            continue
+        V = hora[nb]
+        isolado = (V.notna().sum(axis=1) >= 2) & (V.max(axis=1) < VIZ_SECA_60) & (Q[st] >= PICO_15)
+        bits[st] += isolado.astype("int8") * PICO
+    return bits, Q.where(bits == 0)

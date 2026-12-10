@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 LAT_SUL = -22.47                          # ADR 0008 (aproximação do 1º distrito)
+FIM_DADOS = pd.Timestamp("2026-11-21 00:00")   # ADR 0014: depois disso, só no teste pseudo-prospectivo (abr/2027)
 INICIO_TESTE = pd.Timestamp("2021-07-01")  # teste = anos hidrológicos 2021/22 em diante (inclui 15/02 e 20/03/2022)
 VERAO = (11, 12, 1, 2, 3)                 # estação chuvosa
 SEMANAS_VERAO = 151 / 7                   # nov–mar ≈ 21,6 semanas
