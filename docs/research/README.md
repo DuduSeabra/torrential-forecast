@@ -15,4 +15,4 @@ Relatórios gerados pela skill `pesquisa-cientifica`, um por tema (`NNN-tema.md`
 | 008 | [Avaliação e baselines](008-avaliacao-e-baselines.md) | decidido (ADR 0011) |
 | 009 | [Gradient boosting para eventos raros](009-gradient-boosting-eventos-raros.md) | decidido (ADR 0012) |
 | 010 | [Variáveis de satélite](010-variaveis-de-satelite.md) | decidido (ADR 0013) |
-| 011 | [Resolução sub-horária (15 min)](011-resolucao-sub-horaria.md) | aguardando decisão |
+| 011 | [Resolução sub-horária (15 min)](011-resolucao-sub-horaria.md) | decidido (ADR 0014) |

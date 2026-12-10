@@ -1,5 +1,5 @@
 # 011 — Resolução sub-horária (10–15 min)
-Data: 2026-12-09 · Status: aguardando decisão
+Data: 2026-12-09 · Status: decidido (ADR 0014 — D1-A, D2-A, D3, D4, D5, D6-A)
 
 ## Pergunta
 Vale a pena passar o nowcasting de Petrópolis da resolução horária para 15 min? E, se valer, como
