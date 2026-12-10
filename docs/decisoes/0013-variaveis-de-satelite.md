@@ -54,7 +54,7 @@ O fold 2019/20 é mantido só onde o alvo é válido.
   - Roda em segundo plano no computador local.
 - As bandas de vapor d'água e de glaciação (D1-B) ficam para depois, se a banda 13 + GLM mostrarem ganho.
 
-## Resultado (2026-12-10) — [notebook 09](../../notebooks/09_satelite.ipynb)
+## Resultado (2026-12-09) — [notebook 09](../../notebooks/09_satelite.ipynb)
 **O ganho não se confirmou. A logística (chuva + ambiente) continua sendo o modelo de referência.**
 
 **Escolha com ≥ 20 mm:**
