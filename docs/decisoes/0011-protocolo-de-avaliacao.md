@@ -70,3 +70,24 @@ Resultado final, ≥ 40 mm, mesmo orçamento de mensagens:
 - O ganho se concentra nos **episódios noturnos e matinais**: avisados antes de 47% para 74%, com ≥ 20 min de 32% para 58% (19 episódios).
 - Para ≥ 20 mm, o ambiente não acrescenta.
 - **Régua para o degrau 5:** com 2 avisos por semana, mais de 55% antes e mais de 43% com ≥ 20 min; com 4 por semana, mais de 86% e mais de 75%.
+
+## Teste final da Fase 3 (aberto em 2026-12-09, a pedido do usuário) — [notebook 10](../../notebooks/10_teste_final_fase3.ipynb)
+**Como foi feito:** modelos e limiares de alerta escolhidos só no desenvolvimento e aplicados sem mudança. 33 episódios ≥ 40 mm (jul/2021–nov/2026).
+
+| Logística de referência, ≥ 40 mm | Desenvolvimento | Teste |
+|---|---|---|
+| Avisos/semana no verão (limiar "2/semana") | 2 | 2,0 |
+| Avisados antes | 55% | 55% |
+| Com ≥ 20 min garantidos | 43% | **15%** |
+| Alarmes falsos / temporada | ~54 | 57 |
+| PR-AUC h = 1 / 2 / 3 | 0,073 / 0,044 / 0,055 | 0,099 / **0,016 / 0,008** |
+
+**Conclusões:**
+- **A habilidade real se concentra em h = 1 h**: chuva que já começou e vai se intensificar. A antecedência ≥ 20 min caiu de 43% para 15%.
+- 15/02 e 20/03/2022 foram avisados na hora imediatamente anterior, com 0 min garantidos.
+- **A sondagem do Galeão não generalizou.** Nas horas com sondagem, a referência ficou pior que a logística só com chuva. O ganho do ambiente no notebook 07 era, em parte, otimismo de seleção.
+- A logística continua sendo o melhor degrau: 55% avisados antes, contra 52% da só-chuva, 39% do LightGBM e 27% da persistência + Raiz.
+
+**Consequências:**
+- **Este teste está usado.** O verão 2026/27 (dez/2026–mar/2027), que ainda não aconteceu, é o candidato a teste prospectivo da próxima fase.
+- **Próxima direção (decisão do usuário, 2026-12-09):** passar para resolução de 15 min (pesquisa 011).
