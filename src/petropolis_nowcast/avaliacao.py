@@ -182,3 +182,27 @@ def curva_compromisso(probs, eps, grade, n_anos):
                     "avisos_semana_verao": r["avisos_nov_mar"] / n_anos / SEMANAS_VERAO,
                     "falsos_ano": r["alarmes_falsos"] / n_anos})
     return pd.DataFrame(pts)
+
+
+# ---------- incerteza: bootstrap pareado (Gilleland 2020) ----------
+def bootstrap_dias(y, pa, pb, metrica, n=1000, semente=0):
+    """Diferença metrica(pb) − metrica(pa) reamostrando DIAS inteiros (as horas de um mesmo dia são dependentes).
+    Os dois modelos usam os mesmos dias em cada réplica (pareado). Devolve as n diferenças."""
+    y, pa, pb = (pd.Series(np.asarray(v, float), index=y.index) for v in (y, pa, pb))
+    dia = y.index.normalize()
+    grupos = [np.flatnonzero(dia == d) for d in dia.unique()]
+    rng = np.random.default_rng(semente)
+    difs = []
+    for _ in range(n):
+        idx = np.concatenate([grupos[i] for i in rng.integers(0, len(grupos), len(grupos))])
+        difs.append(metrica(pb.values[idx], y.values[idx]) - metrica(pa.values[idx], y.values[idx]))
+    return np.array(difs)
+
+
+def bootstrap_episodios(a, b, n=1000, semente=0):
+    """Diferença na % de episódios que cumprem um critério (ex.: avisado antes), modelo b − modelo a,
+    reamostrando episódios. `a` e `b`: vetores booleanos alinhados por episódio."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    rng = np.random.default_rng(semente)
+    i = rng.integers(0, len(a), (n, len(a)))
+    return 100 * (b[i].mean(1) - a[i].mean(1))

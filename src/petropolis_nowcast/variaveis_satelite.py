@@ -69,16 +69,18 @@ def mascaras(lat, lon, centro):
 
 
 # ---------------------------------------------------------------- ABI banda 13
-def estatisticas_abi(da, centro=CENTRO_SUL):
-    """Por imagem e por área: mínimo, p10 e fração abaixo de 235 K da temperatura do topo."""
-    m = mascaras(da["lat"].values, da["lon"].values, posicao_aparente(*centro))
+def estatisticas_abi(da, centro=CENTRO_SUL, altura_km=ALTURA_PARALAXE_KM):
+    """Por imagem e por área: mínimo, p10 e fração abaixo de 235 K da temperatura do topo.
+    As áreas são deslocadas pela paralaxe de uma nuvem de `altura_km`."""
+    m = mascaras(da["lat"].values, da["lon"].values, posicao_aparente(*centro, altura_km))
     out = pd.DataFrame(index=pd.DatetimeIndex(da["time"].values, name="time"))
     for nome, mk in m.items():
         v = da.values[:, mk]                                   # (imagens, pixels da área)
         ok = np.isfinite(v)
         out[f"{nome}_tb_min"] = np.nanmin(np.where(ok, v, np.inf), axis=1)
         out[f"{nome}_tb_p10"] = np.nanpercentile(v, 10, axis=1)
-        out[f"{nome}_frac_frio"] = (v < FRIO_K).sum(axis=1) / np.maximum(ok.sum(axis=1), 1)
+        n_ok = ok.sum(axis=1)
+        out[f"{nome}_frac_frio"] = np.where(n_ok > 0, (v < FRIO_K).sum(axis=1) / np.maximum(n_ok, 1), np.nan)
     return out.replace(np.inf, np.nan)
 
 
@@ -113,7 +115,10 @@ def horario_abi(est, horas):
 def horario_glm(raios, horas, centro=CENTRO_SUL, dias_com_dado=None):
     """Flashes nos últimos 15 min e nos 15–60 min antes, tendência e área média, por área.
     Horas de dias sem arquivo do GLM ficam faltantes (≠ zero raios)."""
-    r = raios[raios["qualidade"] == 0]
+    # dias sem nenhum raio são gravados como tabela vazia sem tipo: garantir números e datas
+    r = raios.astype({"lat": float, "lon": float, "area_km2": float, "qualidade": float})
+    r = r.assign(time=pd.to_datetime(r["time"]))
+    r = r[r["qualidade"] == 0]
     m = mascaras(r["lat"].values, r["lon"].values, centro)
     horas = pd.DatetimeIndex(horas, name="t").as_unit("ns")
     grade = pd.date_range(horas.min() - pd.Timedelta("1h"), horas.max(), freq="5min").as_unit("ns")
@@ -137,12 +142,16 @@ def horario_glm(raios, horas, centro=CENTRO_SUL, dias_com_dado=None):
 
 
 # ---------------------------------------------------------------- tudo junto
-def montar(pasta="data/interim/goes", centro=CENTRO_SUL):
+def montar(pasta="data/interim/goes", centro=CENTRO_SUL, altura_km=ALTURA_PARALAXE_KM):
     """Tabela horária com todas as variáveis de satélite, a partir dos recortes já baixados."""
     pasta = Path(pasta)
     arq_abi = sorted((pasta / "c13").glob("*.nc"))
     arq_glm = sorted((pasta / "glm").glob("*.parquet"))
-    est = pd.concat([estatisticas_abi(xr.open_dataarray(a), centro) for a in arq_abi])
+    est = []
+    for a in arq_abi:
+        with xr.open_dataarray(a) as da:
+            est.append(estatisticas_abi(da.load(), centro, altura_km))
+    est = pd.concat(est)
     dias_abi = pd.DatetimeIndex([a.stem for a in arq_abi])
     dias_glm = pd.DatetimeIndex([a.stem for a in arq_glm])
     dias = dias_abi.union(dias_glm)

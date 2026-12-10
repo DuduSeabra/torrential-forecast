@@ -91,3 +91,47 @@ def lgbm_prever(X_tr, y_tr, ano_tr, X_va, num_leaves=8, min_data_in_leaf=500, mo
     n = max(m.best_iteration, 20)
     final = lgb.train(p, lgb.Dataset(X_tr, y_tr), n)
     return final.predict(X_va), n
+
+
+# ---------- satélite como ajuste sobre a logística de referência (ADR 0013) ----------
+class LogisticaOffset:
+    """Logística com deslocamento fixo ("offset") no logit:  logit P = offset + b + Σ wᵢ·xᵢ.
+
+    O offset é o logit da logística de referência (chuva + ambiente, treinada em 10 anos). Aqui só aprendemos
+    b e os pesos das variáveis NOVAS (satélite), usando o período curto em que elas existem: poucos parâmetros
+    para poucos dados. Se o satélite não acrescentar nada, os pesos ficam ~0 e voltamos à referência.
+    Faltantes → mediana do treino; variáveis padronizadas; penalidade L2 igual à do scikit-learn
+    (minimiza C·Σ perda + ½·Σ w², sem penalizar b)."""
+
+    def __init__(self, C=1.0):
+        self.C = C
+
+    def _prep(self, X):
+        Z = (np.asarray(X, float) - self.media_) / self.desvio_
+        return np.where(np.isfinite(Z), Z, 0.0)          # faltante = mediana → depois de padronizar ≈ (mediana−média)/desvio
+
+    def fit(self, X, y, offset):
+        from scipy.optimize import minimize
+        X = np.asarray(X, float)
+        med = np.nanmedian(X, axis=0)
+        X = np.where(np.isfinite(X), X, med)
+        self.media_, self.desvio_ = X.mean(0), X.std(0) + 1e-9
+        Z, y, o = self._prep(X), np.asarray(y, float), np.asarray(offset, float)
+        self.mediana_ = med
+
+        def custo(p):
+            z = o + p[0] + Z @ p[1:]
+            perda = np.sum(np.logaddexp(0, z) - y * z)
+            r = 1 / (1 + np.exp(-z)) - y
+            grad = np.r_[r.sum(), Z.T @ r] * self.C + np.r_[0, p[1:]]
+            return self.C * perda + 0.5 * np.sum(p[1:] ** 2), grad
+
+        res = minimize(custo, np.zeros(Z.shape[1] + 1), jac=True, method="L-BFGS-B")
+        self.intercepto_, self.coef_ = res.x[0], res.x[1:]
+        return self
+
+    def predict_proba(self, X, offset):
+        X = np.asarray(X, float)
+        X = np.where(np.isfinite(X), X, self.mediana_)
+        z = np.asarray(offset, float) + self.intercepto_ + self._prep(X) @ self.coef_
+        return 1 / (1 + np.exp(-z))

@@ -201,3 +201,15 @@ def raios_glm(inicio, fim, bbox=BBOX_PETROPOLIS, cache=None):
         Path(cache).parent.mkdir(parents=True, exist_ok=True)
         out.to_parquet(cache, index=False)
     return out
+
+
+def arquivos_por_hora(produto, dia):
+    """Quantos arquivos do produto existem em cada hora do dia (GLM: 180 por hora = funcionando normal).
+    Serve para separar "não houve raio" de "o satélite não mandou dado"."""
+    out = {}
+    for h in pd.date_range(dia, periods=24, freq="h"):
+        try:
+            out[h] = len(_fs.ls(f"{bucket(h)}/{produto}/{h:%Y}/{h.dayofyear:03d}/{h:%H}/"))
+        except FileNotFoundError:
+            out[h] = 0
+    return pd.Series(out, name="arquivos")

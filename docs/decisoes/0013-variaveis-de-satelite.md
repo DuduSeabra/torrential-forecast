@@ -53,3 +53,30 @@ O fold 2019/20 é mantido só onde o alvo é válido.
   - < 1 GB em disco por temporada.
   - Roda em segundo plano no computador local.
 - As bandas de vapor d'água e de glaciação (D1-B) ficam para depois, se a banda 13 + GLM mostrarem ganho.
+
+## Resultado (2026-12-10) — [notebook 09](../../notebooks/09_satelite.ipynb)
+**O ganho não se confirmou. A logística (chuva + ambiente) continua sendo o modelo de referência.**
+
+**Escolha com ≥ 20 mm:**
+- Ganho pequeno: PR-AUC médio de 0,142 para 0,151–0,155.
+- Escolhido pela regra: ABI local, paralaxe de 13 km.
+
+**Confirmação com ≥ 40 mm** (29 episódios, 2017/18–2020/21, nov–mar):
+
+| | Referência | Ref + satélite |
+|---|---|---|
+| PR-AUC h = 1 / 2 / 3 | 0,141 / 0,086 / 0,049 | 0,086 / 0,065 / 0,048 |
+| 2 avisos/semana: avisados antes | 50% | 38% (IC90 da diferença: −24 a 0 p.p.) |
+| 1 aviso/semana: avisados antes | 10% | 24% |
+| 4 avisos/semana: avisados antes | 92% | 90% |
+
+**Diagnóstico:**
+1. **Redundância.** As variáveis de satélite têm sinal sozinhas (AUC 0,80–0,91), mas a referência já tem AUC 0,94.
+2. **Pouca especificidade.** "Raio sobre a cidade ou topo esfriando > 5 K em 30 min" aparece antes de 95% dos episódios, mas também em 30% de todas as horas do verão.
+3. **Poucos positivos para aprender os pesos** (~45 horas). Os pesos têm sinais opostos em variáveis quase iguais.
+4. **Hipótese não testada:** a emissão horária esconde a antecedência de 7–45 min que o satélite deu no caso de 2022 (D3).
+
+**Consequências:**
+- As variáveis de satélite horárias **não entram** no modelo de referência.
+- O download do satélite para o período de teste **fica suspenso** (não é necessário agora).
+- Próxima direção a decidir com o usuário.
