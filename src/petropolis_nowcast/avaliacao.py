@@ -48,6 +48,16 @@ def chuva_regional(H_sul, min_estacoes=MIN_ESTACOES):
     return H_sul.max(axis=1).where(H_sul.notna().sum(axis=1) >= min_estacoes)
 
 
+def alvo_janela(regional, limiar, k, passo="15min"):
+    """Alvo em 15 min (ADR 0014): y_k(t) = 1 se a chuva regional em janela móvel de 60 min passar de `limiar`
+    em algum instante de (t + (k−1) h, t + k h]. k = 1: "na próxima hora"; k = 2: "entre 1 e 2 h"; etc.
+    NaN se a janela tiver menos de 2 instantes com dado."""
+    n = int(pd.Timedelta("1h") / pd.Timedelta(passo))
+    acima = (regional >= limiar).astype(float).where(regional.notna())
+    janela = acima.rolling(n, min_periods=2).max()          # janela que TERMINA em cada instante
+    return janela.shift(-n * k)
+
+
 def alvo(regional, limiar, h):
     """y(t) = 1 se a hora t+h tiver chuva regional >= limiar (índice = hora de emissão t)."""
     obs = (regional >= limiar).astype(float).where(regional.notna())
@@ -113,7 +123,7 @@ def episodios(regional, limiar, separacao="6h"):
     return pd.DataFrame({"inicio": t.to_series().groupby(g).min().values, "fim": t.to_series().groupby(g).max().values})
 
 
-def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h"):
+def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h", resolucao="1h"):
     """Avaliação por evento de uma série de alertas.
 
     emissoes : DatetimeIndex com os instantes em que um alerta foi emitido (p >= limiar).
@@ -122,6 +132,7 @@ def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h"):
     Episódio AVISADO TARDE: o primeiro alerta só saiu com a chuva forte já em andamento (útil, mas sem antecedência).
     A chuva forte começa entre `inicio − 1h` e `inicio`; com dado horário só conhecemos a antecedência
     com resolução de 1 h, então reportamos a antecedência MÍNIMA GARANTIDA = (inicio − 1h) − 1º alerta.
+    Em 15 min (ADR 0014), `resolucao="15min"`: o limiar foi cruzado entre inicio − 15 min e inicio.
     Alertas seguidos (a menos de `separacao`) contam como UM aviso (≈ um SMS); aviso que não toca nenhuma
     janela de episódio = alarme falso.
     """
@@ -129,7 +140,7 @@ def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h"):
     J = pd.Timedelta(janela)
     linhas = []
     for _, e in eps.iterrows():
-        comeco = e["inicio"] - pd.Timedelta("1h")
+        comeco = e["inicio"] - pd.Timedelta(resolucao)
         a = emissoes[(emissoes >= comeco - J) & (emissoes <= e["fim"])]
         antes = a[a <= comeco]
         linhas.append({"inicio": e["inicio"], "avisado_antes": len(antes) > 0,
@@ -140,7 +151,7 @@ def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h"):
     if len(emissoes):
         g = (emissoes.to_series().diff() > pd.Timedelta(separacao)).cumsum().values
         av = emissoes.to_series().groupby(g).agg(["min", "max"])
-        jan_ini = (eps["inicio"] - pd.Timedelta("1h") - J).values
+        jan_ini = (eps["inicio"] - pd.Timedelta(resolucao) - J).values
         jan_fim = eps["fim"].values
         falso = [not np.any((av_max >= jan_ini) & (av_min <= jan_fim)) for av_min, av_max in
                  zip(av["min"].values, av["max"].values)]
@@ -153,23 +164,25 @@ def avaliar_eventos(emissoes, eps, janela="3h", separacao="3h"):
                 "avisados_tarde_%": 100 * ev["avisado_tarde"].mean() if len(ev) else np.nan,
                 "antec_>=20min_%": 100 * (ev["antecedencia_min"] >= 20).mean() if len(ev) else np.nan,
                 "antec_>=30min_%": 100 * (ev["antecedencia_min"] >= 30).mean() if len(ev) else np.nan,
+                "antec_>=40min_%": 100 * (ev["antecedencia_min"] >= 40).mean() if len(ev) else np.nan,
+                "antec_mediana_min": ev["antecedencia_min"].median() if len(ev) else np.nan,
                 "avisos": n_avisos, "avisos_nov_mar": n_verao, "alarmes_falsos": n_falsos}
 
 
 # ---------- utilitários para comparar modelos ----------
-def validacao_cruzada(y, prever):
+def validacao_cruzada(y, prever, inicio_teste=INICIO_TESTE):
     """Previsões fora da amostra (OOF) com "um ano hidrológico por vez".
     `prever(m_treino, m_val)` recebe máscaras booleanas (já sem alvo faltante) e devolve as probabilidades
     das linhas de validação."""
     partes = []
-    for _, tr, va in folds_ano_hidrologico(y.index):
+    for _, tr, va in folds_ano_hidrologico(y.index, inicio_teste):
         m, v = tr & y.notna().values, va & y.notna().values
         if v.sum():
             partes.append(pd.Series(prever(m, v), index=y.index[v]))
     return pd.concat(partes)
 
 
-def curva_compromisso(probs, eps, grade, n_anos):
+def curva_compromisso(probs, eps, grade, n_anos, resolucao="1h"):
     """Curva avisos × episódios avisados. `probs` = lista de Series OOF (uma por antecedência h);
     o sistema emite alerta se ALGUMA antecedência passar do limiar."""
     pts = []
@@ -177,8 +190,9 @@ def curva_compromisso(probs, eps, grade, n_anos):
         emis = pd.DatetimeIndex([])
         for p in probs:
             emis = emis.union(p.index[p >= g])
-        _, r = avaliar_eventos(emis, eps)
+        _, r = avaliar_eventos(emis, eps, resolucao=resolucao)
         pts.append({"limiar": g, "avisados_antes_%": r["avisados_antes_%"], "antec_20min_%": r["antec_>=20min_%"],
+                    "antec_40min_%": r["antec_>=40min_%"], "antec_mediana_min": r["antec_mediana_min"],
                     "avisos_ano": r["avisos"] / n_anos,
                     "avisos_semana_verao": r["avisos_nov_mar"] / n_anos / SEMANAS_VERAO,
                     "falsos_ano": r["alarmes_falsos"] / n_anos})
